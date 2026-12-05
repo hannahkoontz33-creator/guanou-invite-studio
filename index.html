@@ -561,9 +561,6 @@
           <div id="subpane-global" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
             <div class="step-card">
               <div class="step-title">底部双二维码（改一次全批同步）</div>
-              <div class="notice-warn" id="mopNotice">
-                右侧「云湃 MOP」当前默认指向官网 MOP 区块链接；如需换成正式 MOP 网址或小程序码，直接在此粘贴网址或上传图片即可全批更新。
-              </div>
 
               <div class="field">
                 <label>左码标注</label>
@@ -732,7 +729,7 @@
       registerUrl: "https://hackathon.sparko.cn/register",
       useRefQr: true,
       qrLeftCustom: null,
-      mopUrl: "https://hackathon.sparko.cn/#mop",
+      mopUrl: "https://mop.sparko.cn/",
       qrRightCustom: null,
     };
 
@@ -760,6 +757,9 @@
           const parsed = JSON.parse(raw);
           if (parsed.hook === '200万真订单 · 14.2万奖金 · 入围包3晚食宿 · 12.18截止') {
             parsed.hook = DEFAULT_GLOBAL.hook;
+          }
+          if (!parsed.mopUrl || parsed.mopUrl === 'https://hackathon.sparko.cn/#mop') {
+            parsed.mopUrl = DEFAULT_GLOBAL.mopUrl;
           }
           return Object.assign({}, DEFAULT_GLOBAL, parsed);
         }
@@ -1348,7 +1348,7 @@
       }
 
       drawQrCard(qrLeftX, qrTopY, qrBox, globalCfg.qrLeftLabel || '大赛官网报名', leftQrImg, leftQrUrl);
-      drawQrCard(qrRightX, qrTopY, qrBox, globalCfg.qrRightLabel || '云湃 MOP', qrRightCustImg, globalCfg.mopUrl || 'https://hackathon.sparko.cn/#mop');
+      drawQrCard(qrRightX, qrTopY, qrBox, globalCfg.qrRightLabel || '云湃 MOP', qrRightCustImg, globalCfg.mopUrl || 'https://mop.sparko.cn/');
     }
 
     // =========================================================================
@@ -1527,8 +1527,6 @@
       $('gUseRefQr').checked = !!globalCfg.useRefQr;
       $('gMopUrl').value = globalCfg.mopUrl;
 
-      const isDefaultMop = !globalCfg.qrRightCustom && globalCfg.mopUrl === DEFAULT_GLOBAL.mopUrl;
-      $('mopNotice').classList.toggle('hidden', !isDefaultMop);
       renderMiniQr($('gQrLeftPreview'), globalCfg.qrLeftCustom || (globalCfg.registerUrl === DEFAULT_GLOBAL.registerUrl ? window.GUANOU_CORE.qrRegister : null), globalCfg.registerUrl);
       renderMiniQr($('gQrRightPreview'), globalCfg.qrRightCustom, globalCfg.mopUrl);
     }
