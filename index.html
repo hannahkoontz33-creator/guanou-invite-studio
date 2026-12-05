@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>官鸥黑客松 · 联名邀请海报批量工作台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.cn" />
+  <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.cn/css2?family=Inter:wght@700;900&family=Noto+Sans+SC:wght@500;700;900&display=swap" />
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a22;
+      --panel-2: #1e222d;
+      --border: #2a3040;
+      --text: #edf0f7;
+      --muted: #8c95ab;
+      --accent: #1849ff;
+      --accent-hover: #3560ff;
+      --red: #e63b2e;
+      --warn: #f59e0b;
+      --ok: #10b981;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: "vivo Sans Medium", "PingFang SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      font-size: 13px; overflow: hidden;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+
+    /* App Shell */
+    .app {
+      display: grid;
+      grid-template-columns: 292px 1fr 336px;
+      grid-template-rows: 54px 1fr;
+      height: 100vh;
+    }
+
+    /* Top Bar */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px;
+      letter-spacing: 0.01em;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px rgba(24,73,255,0.8);
+    }
+    .brand-sub { color: var(--muted); font-weight: 400; font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      white-space: nowrap; font-size: 12.5px; font-weight: 500;
+    }
+    .btn:hover { background: #262b39; border-color: #3a4258; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .btn-danger { color: #fca5a5; border-color: rgba(230,59,46,0.35); background: rgba(230,59,46,0.1); }
+    .btn-danger:hover { background: rgba(230,59,46,0.22); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Left Sidebar: Partners */
+    .sidebar {
+      background: var(--panel); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .sidebar-head { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .search-row { display: flex; gap: 6px; }
+    .input, .select, .textarea {
+      width: 100%; padding: 7px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: #12141b; color: var(--text);
+      outline: none; font-size: 12.5px;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .batch-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .list-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; font-size: 11.5px; color: var(--muted);
+      border-bottom: 1px solid var(--border); background: #141720;
+    }
+    .list-meta label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .partner-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+    .p-item {
+      display: grid; grid-template-columns: 18px 42px 1fr auto; align-items: center; gap: 8px;
+      padding: 7px 8px; border-radius: 8px; border: 1px solid transparent;
+      background: rgba(255,255,255,0.02); cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .p-item:hover { background: rgba(255,255,255,0.05); }
+    .p-item.active { background: rgba(24,73,255,0.16); border-color: rgba(53,96,255,0.65); }
+    .p-thumb {
+      width: 42px; height: 28px; border-radius: 5px; background: #fff;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 3px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .p-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .p-thumb.empty { background: #232836; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .p-info { min-width: 0; }
+    .p-name { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+    .badge {
+      display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 10px;
+      background: rgba(255,255,255,0.07); color: #b8c1d6;
+    }
+    .badge-ref { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+    .p-del {
+      opacity: 0; border: none; background: transparent; color: var(--muted);
+      cursor: pointer; padding: 4px; border-radius: 4px; font-size: 13px;
+    }
+    .p-item:hover .p-del { opacity: 1; }
+    .p-del:hover { color: #fca5a5; background: rgba(230,59,46,0.18); }
+
+    /* Dropzone bar in sidebar */
+    .drop-hint {
+      margin: 8px 10px 10px; padding: 9px; border-radius: 8px;
+      border: 1px dashed #3b445c; background: rgba(24,73,255,0.05);
+      text-align: center; color: var(--muted); font-size: 11.5px; line-height: 1.45;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .drop-hint.dragover { border-color: var(--accent); background: rgba(24,73,255,0.18); color: #fff; }
+
+    /* Center Canvas Stage */
+    .stage {
+      display: flex; flex-direction: column; overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #1c2231 0%, #0d0f15 100%);
+    }
+    .stage-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid rgba(255,255,255,0.06);
+      background: rgba(15,17,23,0.65); gap: 10px; flex-wrap: wrap;
+    }
+    .stage-nav { display: flex; align-items: center; gap: 8px; }
+    .stage-title { font-weight: 700; font-size: 13.5px; }
+    .seg {
+      display: inline-flex; background: #12141b; padding: 2px; border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+    .seg button {
+      border: none; background: transparent; color: var(--muted);
+      padding: 4px 9px; border-radius: 5px; cursor: pointer; font-size: 11.5px;
+    }
+    .seg button.active { background: var(--accent); color: #fff; font-weight: 600; }
+
+    .canvas-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 18px 24px; overflow: hidden; position: relative;
+    }
+    #previewCanvas {
+      max-height: 100%; max-width: 100%; width: auto; height: auto;
+      aspect-ratio: 3 / 4;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.09);
+      border-radius: 4px; background: #fff;
+    }
+    .progress-overlay {
+      position: absolute; inset: 0; background: rgba(10,12,18,0.82);
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      z-index: 20; backdrop-filter: blur(4px);
+    }
+    .progress-overlay.show { display: flex; }
+    .progress-track { width: 320px; height: 8px; border-radius: 99px; background: #262c3b; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s; }
+
+    /* Right Inspector */
+    .inspector {
+      background: var(--panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      padding: 11px 8px; border: none; background: transparent; color: var(--muted);
+      cursor: pointer; font-weight: 600; font-size: 12.5px; border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: #fff; border-bottom-color: var(--accent); background: rgba(24,73,255,0.06); }
+    .insp-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .tab-pane { display: none; flex-direction: column; gap: 14px; }
+    .tab-pane.active { display: flex; }
+
+    .card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 11px 12px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .card-title {
+      font-size: 11.5px; font-weight: 700; color: #c7d0e4;
+      display: flex; align-items: center; justify-content: space-between;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .check-row { display: flex; align-items: center; gap: 7px; font-size: 12px; cursor: pointer; }
+    .logo-drop {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px; border-radius: 8px; border: 1px dashed #3d465f;
+      background: #13161f; cursor: pointer;
+    }
+    .logo-drop:hover { border-color: var(--accent); }
+    .logo-box {
+      width: 72px; height: 46px; border-radius: 6px; background: #fff;
+      display: flex; align-items: center; justify-content: center; padding: 4px; flex-shrink: 0;
+    }
+    .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .logo-box.empty { background: #232836; color: var(--muted); font-size: 11px; }
+    .range-val { color: #9db4ff; font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .notice-warn {
+      padding: 8px 10px; border-radius: 7px; font-size: 11.5px; line-height: 1.5;
+      background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fde68a;
+    }
+    .qr-preview-row { display: flex; align-items: center; gap: 10px; }
+    .qr-mini {
+      width: 56px; height: 56px; border-radius: 6px; background: #fff;
+      padding: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .qr-mini img, .qr-mini canvas { width: 100%; height: 100%; object-fit: contain; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1f2937; color: #fff; border: 1px solid #374151;
+      padding: 8px 16px; border-radius: 99px; font-size: 12.5px; opacity: 0;
+      pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 99;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .hidden { display: none !important; }
+
+    /* Responsive layout for narrow screens / iPad / mobile */
+    @media (max-width: 1080px) {
+      html, body { overflow: auto; height: auto; }
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto;
+        height: auto;
+      }
+      .topbar { flex-wrap: wrap; padding: 10px 14px; }
+      .brand-sub { display: none; }
+      .stage { order: 1; min-height: 520px; }
+      .canvas-wrap { padding: 14px; }
+      #previewCanvas { max-height: 70vh; }
+      .inspector { order: 2; border-left: none; border-top: 1px solid var(--border); overflow: visible; }
+      .insp-body { overflow: visible; }
+      .sidebar { order: 3; border-right: none; border-top: 1px solid var(--border); max-height: 460px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>官鸥黑客松 · 联名邀请海报工作台</span>
+        <span class="brand-sub">3:4 超清 2160×2880 · 离线可用 · 双 Logo 联动</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="btnExportOne">导出当前 PNG</button>
+        <button class="btn btn-primary" id="btnExportZip">一键批量打包 ZIP (<span id="checkedCount">0</span>张)</button>
+      </div>
+    </header>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="search-row">
+          <input class="input" id="searchInput" type="text" placeholder="搜索合作方名称..." />
+          <button class="btn btn-primary btn-sm" id="btnAddPartner">+ 新增</button>
+        </div>
+        <div class="batch-tools">
+          <button class="btn btn-sm" id="btnImportCsv">导入 CSV 表格</button>
+          <button class="btn btn-sm" id="btnDownloadCsvTpl">下载 CSV 模板</button>
+        </div>
+      </div>
+      <div class="list-meta">
+        <label><input type="checkbox" id="chkSelectAll" checked /> 全选导出</label>
+        <span id="listSummary">0 家合作方</span>
+      </div>
+      <div class="partner-list" id="partnerList"></div>
+      <div class="drop-hint" id="batchLogoDrop">
+        <strong>批量拖入 Logo 图片 / 文件夹</strong><br />
+        按文件名自动匹配公司名（未匹配的新增入列）
+      </div>
+      <input type="file" id="csvFileInput" accept=".csv,.txt" class="hidden" />
+      <input type="file" id="batchLogoInput" accept="image/*" multiple class="hidden" />
+    </aside>
+
+    <!-- CENTER STAGE -->
+    <main class="stage">
+      <div class="stage-bar">
+        <div class="stage-nav">
+          <button class="btn btn-sm" id="btnPrev" title="上一家 (↑)">←</button>
+          <span class="stage-title" id="stageTitle">-</span>
+          <button class="btn btn-sm" id="btnNext" title="下一家 (↓)">→</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="color:var(--muted);font-size:11.5px;">大键帽：</span>
+          <div class="seg" id="quickKeycapSeg">
+            <button data-mode="partner" class="active">合作方 Logo</button>
+            <button data-mode="guanou">官鸥 Logo</button>
+            <button data-mode="text">纯公司名</button>
+          </div>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="previewCanvas" width="2160" height="2880"></canvas>
+        <div class="progress-overlay" id="progressOverlay">
+          <div style="font-size:14px;font-weight:700;" id="progressTitle">正在批量渲染高清海报...</div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div style="font-size:12px;color:var(--muted);" id="progressSub">0 / 0</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="inspector">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="partner">当前合作方微调</button>
+        <button class="tab-btn" data-tab="global">全局文案与双码</button>
+      </div>
+      <div class="insp-body">
+        <!-- TAB 1: PARTNER -->
+        <div class="tab-pane active" id="pane-partner">
+          <div class="card">
+            <div class="card-title">
+              <span>基本信息</span>
+              <button class="btn btn-sm" id="btnResetPartner">重置微调</button>
+            </div>
+            <div class="field">
+              <label>公司 / 机构展示名</label>
+              <input class="input" id="fName" type="text" placeholder="如：阿里云 / 云湃智创" />
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>身份备注（仅台账）</label>
+                <input class="input" id="fTier" type="text" placeholder="如：生态伙伴" />
+              </div>
+              <div class="field">
+                <label>渠道追踪 ref（选填）</label>
+                <input class="input" id="fRef" type="text" placeholder="填则生专属报名码" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>合作方 Logo（顶栏 + 键帽联动）</span>
+              <button class="btn btn-sm btn-danger" id="btnClearLogo">清除</button>
+            </div>
+            <div class="logo-drop" id="singleLogoDrop">
+              <div class="logo-box" id="singleLogoBox"></div>
+              <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+                <strong style="color:var(--text);">点击或拖拽替换 Logo</strong><br />
+                支持 PNG / JPG / SVG，自动裁白边
+              </div>
+            </div>
+            <input type="file" id="singleLogoInput" accept="image/*" class="hidden" />
+            <label class="check-row"><input type="checkbox" id="fDewhite" checked /> 自动去白底（正片叠底，消除 JPG 白方块）</label>
+            <label class="check-row"><input type="checkbox" id="fInvert" /> 纯白 Logo 反色转深黑（深底专用图兜底）</label>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>单张精调（仅影响当前合作方）</span></div>
+            <div class="row-2">
+              <div class="field">
+                <label>主标题防爆行模式</label>
+                <select class="select" id="fTitleLayout">
+                  <option value="auto">智能自动（推荐）</option>
+                  <option value="short">强制短名两行</option>
+                  <option value="long">强制长名两行</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>大键帽内容</label>
+                <select class="select" id="fKeycapMode">
+                  <option value="inherit">跟随全局设置</option>
+                  <option value="partner">合作方 Logo</option>
+                  <option value="guanou">固定官鸥 Logo</option>
+                  <option value="text">仅印公司名</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label><span>主标题字号</span><span class="range-val" id="vTitleScale">100%</span></label>
+              <input type="range" id="fTitleScale" min="75" max="115" value="100" />
+            </div>
+            <div class="field">
+              <label><span>顶栏 Logo 缩放</span><span class="range-val" id="vTopLogoScale">100%</span></label>
+              <input type="range" id="fTopLogoScale" min="55" max="145" value="100" />
+            </div>
+            <div class="field">
+              <label><span>3D 键帽 Logo 缩放</span><span class="range-val" id="vKeycapLogoScale">100%</span></label>
+              <input type="range" id="fKeycapLogoScale" min="55" max="140" value="100" />
+            </div>
+            <div class="field">
+              <label>专属副文案（留空则用全局默认）</label>
+              <input class="input" id="fCustomSub" type="text" placeholder="留空跟随全局副文案" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: GLOBAL -->
+        <div class="tab-pane" id="pane-global">
+          <div class="card">
+            <div class="card-title">
+              <span>底部双二维码（全批同步）</span>
+            </div>
+            <div class="notice-warn" id="mopNotice">
+              右侧「云湃 MOP」当前默认指向官网 MOP 区块占位链接；拿到正式 MOP 网址或小程序码后，直接在下方粘贴或上传图片即可全批生效。
+            </div>
+            <!-- Left QR: Hackathon Register -->
+            <div class="field">
+              <label>左码标注文字</label>
+              <input class="input" id="gQrLeftLabel" type="text" />
+            </div>
+            <div class="qr-preview-row">
+              <div class="qr-mini" id="gQrLeftPreview"></div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:5px;">
+                <input class="input" id="gRegUrl" type="text" placeholder="https://hackathon.sparko.cn/register" />
+                <div style="display:flex;gap:5px;">
+                  <button class="btn btn-sm" id="btnUploadQrLeft">上传码图</button>
+                  <button class="btn btn-sm" id="btnResetQrLeft">用默认报名码</button>
+                </div>
+              </div>
+            </div>
+            <label class="check-row"><input type="checkbox" id="gUseRefQr" checked /> 合作方填了 ref 时，左码自动生专属追踪码</label>
+            <input type="file" id="qrLeftInput" accept="image/*" class="hidden" />
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+            <!-- Right QR: YunPai MOP -->
+            <div class="field">
+              <label>右码标注文字</label>
+              <input class="input" id="gQrRightLabel" type="text" />
+            </div>
+            <div class="qr-preview-row">
+              <div class="qr-mini" id="gQrRightPreview"></div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:5px;">
+                <input class="input" id="gMopUrl" type="text" placeholder="粘贴云湃 MOP 真实网址自动生码" />
+                <div style="display:flex;gap:5px;">
+                  <button class="btn btn-sm btn-primary" id="btnUploadQrRight">上传 MOP 码图</button>
+                  <button class="btn btn-sm" id="btnClearQrRight">改用网址生码</button>
+                </div>
+              </div>
+            </div>
+            <input type="file" id="qrRightInput" accept="image/*" class="hidden" />
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>全局文案与视觉配置</span>
+              <button class="btn btn-sm" id="btnResetGlobal">恢复默认</button>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>页眉左侧</label>
+                <input class="input" id="gHeaderLeft" type="text" />
+              </div>
+              <div class="field">
+                <label>顶栏联名尾缀</label>
+                <input class="input" id="gInviteTag" type="text" />
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>主标题动词</label>
+                <input class="input" id="gVerb" type="text" />
+              </div>
+              <div class="field">
+                <label>赛事主名称</label>
+                <input class="input" id="gEventName" type="text" />
+              </div>
+            </div>
+            <div class="field">
+              <label>温暖副文案</label>
+              <input class="input" id="gSubtitle" type="text" />
+            </div>
+            <div class="field">
+              <label>核心钩子参数行</label>
+              <input class="input" id="gHook" type="text" />
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>决赛日期</label>
+                <input class="input" id="gDate" type="text" />
+              </div>
+              <div class="field">
+                <label>地点（中文）</label>
+                <input class="input" id="gVenueCn" type="text" />
+              </div>
+            </div>
+            <div class="field">
+              <label>地点（英文）</label>
+              <input class="input" id="gVenueEn" type="text" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Offline Local Libraries & Bundled Assets (Zero CORS over file://) -->
+  <script src="./lib/qr_zip.js"></script>
+  <script src="./assets_bundle.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // CONSTANTS & STATE
+    // =========================================================================
+    const W = 2160;
+    const H = 2880;
+    const REF_W = 768;
+    const REF_H = 1024;
+    const SX = W / REF_W; // 2.8125
+    const SY = H / REF_H; // 2.8125
+
+    const FONT_HEAVY = '"vivo Sans Heavy", "Inter", "Noto Sans SC", "vivo Sans Bold", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    const FONT_BOLD  = '"vivo Sans Bold", "Inter", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    const FONT_MED   = '"vivo Sans Medium", "Inter", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+
+    const DEFAULT_GLOBAL = {
+      headerLeft: "GUAN·OU HACKATHON '26",
+      headerRightPrefix: "53°N",
+      headerRightSuffix: "25°N KUNMING",
+      inviteTag: "联合邀请",
+      verb: "邀你来",
+      eventName: "官鸥黑客松",
+      subtitle: "这个冬天，来昆明官渡看海鸥、写代码",
+      hook: "500万订单池 · 14.2万奖金 · 入围包3晚食宿 · 12.18截止",
+      dateText: "12.27 — 12.29",
+      venueCn: "昆明 · 官渡 AM青年社区",
+      venueEn: "KUNMING, GUANDU",
+      keycapMode: "partner", // partner | guanou | text
+      qrLeftLabel: "大赛官网报名",
+      qrRightLabel: "云湃 MOP",
+      registerUrl: "https://hackathon.sparko.cn/register",
+      useRefQr: true,
+      qrLeftCustom: null, // data URL override; null uses bundled qr_register.png
+      mopUrl: "https://hackathon.sparko.cn/#mop",
+      qrRightCustom: null, // data URL override; null uses generated QR from mopUrl
+    };
+
+    const STORAGE_KEY = 'guanou_invite_studio_global_v1';
+    let globalCfg = loadGlobalConfig();
+    let partners = (window.GUANOU_DEFAULT_PARTNERS || []).map(p => ({ ...p, selected: true }));
+    let activeId = partners[0] ? partners[0].id : null;
+    let searchQuery = '';
+
+    // Caches
+    const imgCache = new Map();       // src -> Promise<HTMLImageElement>
+    const processedCache = new Map(); // cacheKey -> HTMLCanvasElement (trimmed / inverted)
+    let bgCanvasCache = null;         // 1080x1440 procedural Klein-blue risograph grain background
+
+    function loadGlobalConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.hook === '200万真订单 · 14.2万奖金 · 入围包3晚食宿 · 12.18截止') {
+            parsed.hook = DEFAULT_GLOBAL.hook;
+          }
+          return Object.assign({}, DEFAULT_GLOBAL, parsed);
+        }
+      } catch (e) {}
+      return { ...DEFAULT_GLOBAL };
+    }
+    function saveGlobalConfig() {
+      try {
+        // Avoid storing huge custom QR images if over quota; strip on failure
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(globalCfg));
+      } catch (e) {
+        try {
+          const slim = { ...globalCfg, qrLeftCustom: null, qrRightCustom: null };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+        } catch (_) {}
+      }
+    }
+
+    // =========================================================================
+    // IMAGE LOADING & LOGO NORMALIZATION PIPELINE
+    // =========================================================================
+    function loadImage(src) {
+      if (!src) return Promise.resolve(null);
+      if (imgCache.has(src)) return imgCache.get(src);
+      const p = new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+      imgCache.set(src, p);
+      return p;
+    }
+
+    /** Auto-trim transparent or near-white outer padding, and optionally invert pure-white logos to dark ink. */
+    function prepareLogoCanvas(img, { dewhite = true, invert = false } = {}) {
+      if (!img) return null;
+      const key = `${img.src.slice(0, 64)}_${img.src.length}_${dewhite ? 1 : 0}_${invert ? 1 : 0}`;
+      if (processedCache.has(key)) return processedCache.get(key);
+
+      const sw = img.naturalWidth || img.width;
+      const sh = img.naturalHeight || img.height;
+      if (!sw || !sh) return null;
+
+      // Work at reasonable max dimension to keep trim blazing fast
+      const scale = Math.min(1, 900 / Math.max(sw, sh));
+      const tw = Math.max(1, Math.round(sw * scale));
+      const th = Math.max(1, Math.round(sh * scale));
+
+      const tmp = document.createElement('canvas');
+      tmp.width = tw; tmp.height = th;
+      const tctx = tmp.getContext('2d', { willReadFrequently: true });
+      tctx.drawImage(img, 0, 0, tw, th);
+      const idata = tctx.getImageData(0, 0, tw, th);
+      const d = idata.data;
+
+      // Detect if the image has white background corners (opaque JPG/PNG on white)
+      const cornerIdx = [0, (tw - 1) * 4, (th - 1) * tw * 4, ((th - 1) * tw + (tw - 1)) * 4];
+      const whiteBg = cornerIdx.every(i => d[i + 3] > 240 && d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240);
+
+      // Compute tight visible bounding box
+      let minX = tw, minY = th, maxX = -1, maxY = -1;
+      for (let y = 0; y < th; y++) {
+        for (let x = 0; x < tw; x++) {
+          const i = (y * tw + x) * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+          if (a < 18) continue;
+          if (whiteBg && !invert && r > 244 && g > 244 && b > 244) continue;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+      if (maxX < minX || maxY < minY) { minX = 0; minY = 0; maxX = tw - 1; maxY = th - 1; }
+
+      // Optional invert for pure-white logos on transparent bg -> crisp charcoal dark
+      if (invert) {
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] > 10) {
+            d[i] = 255 - d[i];
+            d[i + 1] = 255 - d[i + 1];
+            d[i + 2] = 255 - d[i + 2];
+          }
+        }
+        tctx.putImageData(idata, 0, 0);
+      } else if (dewhite && whiteBg) {
+        // Gently convert pure-white pixels to transparent so logo works even on tinted surfaces
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+          if (a === 0) continue;
+          const mn = Math.min(r, g, b);
+          if (mn > 242) {
+            d[i + 3] = Math.round(a * Math.max(0, (254 - mn) / 12));
+          }
+        }
+        tctx.putImageData(idata, 0, 0);
+      }
+
+      const pad = 2;
+      const cx = Math.max(0, minX - pad);
+      const cy = Math.max(0, minY - pad);
+      const cw = Math.min(tw - cx, maxX - minX + 1 + pad * 2);
+      const ch = Math.min(th - cy, maxY - minY + 1 + pad * 2);
+
+      const out = document.createElement('canvas');
+      out.width = cw; out.height = ch;
+      out.getContext('2d').drawImage(tmp, cx, cy, cw, ch, 0, 0, cw, ch);
+
+      if (processedCache.size > 120) processedCache.clear();
+      processedCache.set(key, out);
+      return out;
+    }
+
+    // =========================================================================
+    // LAYER 1: PROCEDURAL KLEIN-BLUE RISOGRAPH GRAINY WAVE BACKGROUND
+    // =========================================================================
+    function getBackgroundCanvas() {
+      if (bgCanvasCache) return bgCanvasCache;
+      // Render at 1080x1440 (2x coarse grain on 2160x2880 gives authentic Risograph print grain)
+      const bw = 1080, bh = 1440;
+      const c = document.createElement('canvas');
+      c.width = bw; c.height = bh;
+      const ctx = c.getContext('2d');
+      const imgData = ctx.createImageData(bw, bh);
+      const d = imgData.data;
+
+      // Deterministic fast integer hash noise
+      let seed = 20261227;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+
+      for (let y = 0; y < bh; y++) {
+        const ny = y / bh; // 0..1
+        for (let x = 0; x < bw; x++) {
+          const nx = x / bw; // 0..1
+
+          // Diagonal organic wave matching approved GPT reference (media_1796459938278_532478f2.jpg):
+          // Top-left is pure clean white; blue wave sweeps from upper-right (nx=1, ny~0.42)
+          // diagonally down-left to (nx=0, ny~0.80), filling entire bottom footer (ny>0.84) with lush Klein blue.
+          const waveShift =
+            0.032 * Math.sin(nx * 5.2 + 0.6) +
+            0.018 * Math.cos(ny * 6.8 - nx * 2.5);
+          // Linear boundary line: y_boundary(nx) goes from 0.805 (at nx=0) to 0.445 (at nx=1)
+          const boundaryY = 0.805 - 0.365 * nx + waveShift;
+          const dist = ny - boundaryY; // negative = white side, positive = blue side
+
+          // Also subtle soft blue mist along far right edge around ny=0.25..0.48
+          const rightMist = Math.max(0, (nx - 0.72) / 0.28) * Math.max(0, 1 - Math.abs(ny - 0.38) / 0.26) * 0.14;
+
+          // Smooth ramp across ~0.24 transition width
+          let t = (dist + 0.115) / 0.235;
+          t = Math.max(0, Math.min(1, t));
+          // S-curve for rich saturation near bottom while keeping crisp transition
+          t = t * t * (3 - 2 * t);
+          t = Math.min(1, t + rightMist);
+
+          // Authentic Risograph grain: strong fine stipple in transition zone + subtle organic texture in solid blue
+          const n1 = (rand() - 0.5);
+          const n2 = (rand() - 0.5);
+          const grain = (n1 + n2) * 0.5; // triangular PDF feels like physical print spray
+          const transAmp = 4 * t * (1 - t); // peaks at 1.0 in mid-transition, 0 at extremes
+          const solidAmp = t > 0.02 ? 0.16 * t : 0;
+
+          // Keep top-left area above ny<0.28 pure spotless white
+          let eff = t;
+          if (t > 0.004) {
+            eff = t + grain * (0.48 * transAmp + solidAmp);
+            // Extra tactile risograph stipple dots right in transition band
+            if (transAmp > 0.15 && Math.abs(n1) > 0.36) {
+              eff += (n1 > 0 ? 0.18 : -0.18) * transAmp;
+            }
+          }
+          eff = Math.max(0, Math.min(1, eff));
+
+          // Color curve: Pure White (#FFFFFF) -> Luminous Sky Cobalt (#4E82FF) -> Vivid Klein Blue (#0235F5) -> Deep Electric Blue (#0024D6)
+          let r, g, b;
+          if (eff <= 0.001) {
+            r = 255; g = 255; b = 255;
+          } else {
+            // Subtle spatial richness inside deep blue footer so it looks organic, never flat plastic
+            const depthBoost = Math.max(0, (ny - 0.78) / 0.22) * 0.18 + (nx * 0.08);
+            const k = Math.min(1, eff);
+            // Non-linear channel interpolation preserves vivid royal blue saturation without turning muddy gray
+            const kr = Math.pow(k, 0.78);
+            const kg = Math.pow(k, 0.92);
+            const kb = Math.pow(k, 1.35);
+            const targetR = 2 + Math.max(0, 14 * (1 - depthBoost));
+            const targetG = 52 + Math.max(0, 26 * (1 - depthBoost));
+            const targetB = 248 - depthBoost * 16;
+
+            r = Math.round(255 * (1 - kr) + targetR * kr);
+            g = Math.round(255 * (1 - kg) + targetG * kg);
+            b = Math.round(255 * (1 - kb) + targetB * kb);
+          }
+
+          const idx = (y * bw + x) * 4;
+          d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      bgCanvasCache = c;
+      return c;
+    }
+
+    // =========================================================================
+    // 3D PERSPECTIVE WARP (SUBDIVIDED QUAD MESH FOR ENTER KEYCAP TOP SURFACE)
+    // =========================================================================
+    function drawTexturedTriangle(ctx, img, sx0, sy0, sx1, sy1, sx2, sy2, dx0, dy0, dx1, dy1, dx2, dy2) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(dx0, dy0);
+      ctx.lineTo(dx1, dy1);
+      ctx.lineTo(dx2, dy2);
+      ctx.closePath();
+      ctx.clip();
+
+      const denom = sx0 * (sy2 - sy1) - sx1 * sy2 + sx2 * sy1 + (sx1 - sx2) * sy0;
+      if (Math.abs(denom) < 1e-6) { ctx.restore(); return; }
+      const m11 = -(sy0 * (dx2 - dx1) - sy1 * dx2 + sy2 * dx1 + (sy1 - sy2) * dx0) / denom;
+      const m12 =  (sy1 * dy2 + sy0 * (dy1 - dy2) - sy2 * dy1 + (sy2 - sy1) * dy0) / denom;
+      const m21 =  (sx0 * (dx2 - dx1) - sx1 * dx2 + sx2 * dx1 + (sx1 - sx2) * dx0) / denom;
+      const m22 = -(sx1 * dy2 + sx0 * (dy1 - dy2) - sx2 * dy1 + (sx2 - sx1) * dy0) / denom;
+      const dx  =  (sx0 * (sy2 * dx1 - sy1 * dx2) + sy0 * (sx1 * dx2 - sx2 * dx1) + (sx2 * sy1 - sx1 * sy2) * dx0) / denom;
+      const dy  =  (sx0 * (sy2 * dy1 - sy1 * dy2) + sy0 * (sx1 * dy2 - sx2 * dy1) + (sx2 * sy1 - sx1 * sy2) * dy0) / denom;
+
+      ctx.transform(m11, m12, m21, m22, dx, dy);
+      ctx.drawImage(img, 0, 0);
+      ctx.restore();
+    }
+
+    function drawWarpedQuad(ctx, srcCanvas, quad, cols = 12, rows = 6) {
+      // quad = [TL, TR, BR, BL]
+      const [p00, p10, p11, p01] = quad;
+      const sw = srcCanvas.width, sh = srcCanvas.height;
+      const lerp2 = (u, v) => [
+        (1 - u) * (1 - v) * p00[0] + u * (1 - v) * p10[0] + u * v * p11[0] + (1 - u) * v * p01[0],
+        (1 - u) * (1 - v) * p00[1] + u * (1 - v) * p10[1] + u * v * p11[1] + (1 - u) * v * p01[1],
+      ];
+      for (let r = 0; r < rows; r++) {
+        const v0 = r / rows, v1 = (r + 1) / rows;
+        const sy0 = v0 * sh, sy1 = v1 * sh;
+        for (let c = 0; c < cols; c++) {
+          const u0 = c / cols, u1 = (c + 1) / cols;
+          const sx0 = u0 * sw, sx1 = u1 * sw;
+          const d00 = lerp2(u0, v0), d10 = lerp2(u1, v0), d11 = lerp2(u1, v1), d01 = lerp2(u0, v1);
+          drawTexturedTriangle(ctx, srcCanvas, sx0, sy0, sx1, sy0, sx1, sy1, d00[0], d00[1], d10[0], d10[1], d11[0], d11[1]);
+          drawTexturedTriangle(ctx, srcCanvas, sx0, sy0, sx1, sy1, sx0, sy1, d00[0], d00[1], d11[0], d11[1], d01[0], d01[1]);
+        }
+      }
+    }
+
+    // =========================================================================
+    // HELPERS: TEXT, VECTOR AIRPLANE, ROUNDED RECT, VISUAL LENGTH
+    // =========================================================================
+    function visualCharLength(str) {
+      let len = 0;
+      for (const ch of String(str || '')) {
+        len += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? 1.0 : 0.56;
+      }
+      return len;
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    /** Crisp rightward vector airplane silhouette for "53°N ✈ 25°N KUNMING". */
+    function drawAirplaneIcon(ctx, cx, cy, size, color) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const s = size / 24;
+      ctx.scale(s, s);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      // Right-pointing sleek modern airplane
+      ctx.moveTo(11, 0);
+      ctx.lineTo(4.2, -1.6);
+      ctx.lineTo(-2.5, -10.2);
+      ctx.lineTo(-5.2, -10.2);
+      ctx.lineTo(-1.2, -1.7);
+      ctx.lineTo(-7.2, -1.6);
+      ctx.lineTo(-9.6, -4.8);
+      ctx.lineTo(-11.4, -4.8);
+      ctx.lineTo(-10.0, 0);
+      ctx.lineTo(-11.4, 4.8);
+      ctx.lineTo(-9.6, 4.8);
+      ctx.lineTo(-7.2, 1.6);
+      ctx.lineTo(-1.2, 1.7);
+      ctx.lineTo(-5.2, 10.2);
+      ctx.lineTo(-2.5, 10.2);
+      ctx.lineTo(4.2, 1.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /** Compute area-balanced dimensions inside (maxW, maxH) so square logos aren't giant and wide logos stay bold. */
+    function fitLogoBalanced(natW, natH, maxW, maxH, scaleMul = 1.0) {
+      const ar = natW / Math.max(1, natH);
+      // Square-ish icons (ar ~ 1) look huge if given full maxH; softly cap height by aspect ratio
+      const effMaxH = ar < 1.35 ? maxH * (0.78 + 0.16 * ar) : maxH;
+      let w = maxW, h = maxW / ar;
+      if (h > effMaxH) { h = effMaxH; w = h * ar; }
+      w *= scaleMul;
+      h *= scaleMul;
+      // Hard clamp inside expanded safety envelope
+      const hardW = maxW * 1.38, hardH = maxH * 1.28;
+      if (w > hardW) { const r = hardW / w; w *= r; h *= r; }
+      if (h > hardH) { const r = hardH / h; w *= r; h *= r; }
+      return { w, h };
+    }
+
+    /** Build flat keycap legend canvas (660x220) for dye-sub perspective warp. */
+    function buildKeycapLegendCanvas(partner, partnerLogoCanvas, guanouLogoImg, mode) {
+      const cw = 660, ch = 220;
+      const c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      const kScale = partner.keycapLogoScale || 1.0;
+
+      if (mode === 'guanou' && guanouLogoImg) {
+        const fit = fitLogoBalanced(guanouLogoImg.width, guanouLogoImg.height, cw * 0.84, ch * 0.80, kScale);
+        ctx.drawImage(guanouLogoImg, (cw - fit.w) / 2, (ch - fit.h) / 2, fit.w, fit.h);
+        return c;
+      }
+
+      if (mode === 'partner' && partnerLogoCanvas) {
+        const fit = fitLogoBalanced(partnerLogoCanvas.width, partnerLogoCanvas.height, cw * 0.78, ch * 0.74, kScale);
+        ctx.drawImage(partnerLogoCanvas, (cw - fit.w) / 2, (ch - fit.h) / 2, fit.w, fit.h);
+        return c;
+      }
+
+      // Clean typographic dye-sub print fallback (mode === 'text' or partner without logo)
+      const label = (partner.name || '合作伙伴').trim();
+      let fs = Math.round(92 * kScale);
+      ctx.fillStyle = '#101420';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      while (fs > 36) {
+        ctx.font = `900 ${fs}px ${FONT_HEAVY}`;
+        if (ctx.measureText(label).width <= cw * 0.84) break;
+        fs -= 4;
+      }
+      ctx.fillText(label, cw / 2, ch * 0.44);
+      // Subtle small tech sub-label matching KMG 25°N keycap aesthetic
+      ctx.fillStyle = '#0B3BFF';
+      ctx.font = `700 ${Math.round(24 * Math.min(1.1, kScale))}px ${FONT_BOLD}`;
+      ctx.fillText("× GUAN·OU '26", cw / 2, ch * 0.78);
+      return c;
+    }
+
+    // =========================================================================
+    // MASTER 5-LAYER POSTER RENDERER (2160 x 2880)
+    // =========================================================================
+    async function renderPosterToCanvas(canvas, partner) {
+      if (!partner) return;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      // Load required images concurrently
+      const core = window.GUANOU_CORE || {};
+      const [gullImg, guanouLogoImg, keycapsImg, qrRegImg, partnerImg, qrLeftCustImg, qrRightCustImg] = await Promise.all([
+        loadImage(core.gull),
+        loadImage(core.guanouLogo),
+        loadImage(core.keycaps),
+        loadImage(core.qrRegister),
+        loadImage(partner.logo),
+        loadImage(globalCfg.qrLeftCustom),
+        loadImage(globalCfg.qrRightCustom),
+      ]);
+
+      const partnerLogoCanvas = partnerImg
+        ? prepareLogoCanvas(partnerImg, { dewhite: partner.dewhite !== false, invert: !!partner.invertLogo })
+        : null;
+
+      // -----------------------------------------------------------------------
+      // L1: Klein-Blue Risograph Grainy Background
+      // -----------------------------------------------------------------------
+      const bg = getBackgroundCanvas();
+      ctx.drawImage(bg, 0, 0, W, H);
+
+      // -----------------------------------------------------------------------
+      // L2: Official Website Binary Seagull (gull_day.png)
+      // -----------------------------------------------------------------------
+      if (gullImg) {
+        const gw = W * 0.94;
+        const gh = gw * (gullImg.naturalHeight / gullImg.naturalWidth);
+        const gx = W * 0.032;
+        const gy = H * 0.285;
+        ctx.drawImage(gullImg, gx, gy, gw, gh);
+      }
+
+      // -----------------------------------------------------------------------
+      // L3: 3D Dual Keycaps + Perspective Dye-Sub Logo Warp
+      // -----------------------------------------------------------------------
+      if (keycapsImg) {
+        const kx = 325 * SX;
+        const ky = 668 * SY;
+        const kw = 393 * SX;
+        const kh = 185 * SY;
+
+        // Grounded soft ambient shadow beneath the 3D keycaps on the blue wave
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 14, 92, 0.36)';
+        ctx.shadowBlur = 42;
+        ctx.shadowOffsetX = 4;
+        ctx.shadowOffsetY = 22;
+        ctx.drawImage(keycapsImg, kx, ky, kw, kh);
+        ctx.restore();
+
+        // Crisp unshadowed pass over shadow
+        ctx.drawImage(keycapsImg, kx, ky, kw, kh);
+
+        // Perspective-warp dynamic legend onto the blank matte-white Enter keycap top surface
+        const effKeycapMode = (!partner.keycapMode || partner.keycapMode === 'inherit')
+          ? globalCfg.keycapMode
+          : partner.keycapMode;
+
+        const legendCanvas = buildKeycapLegendCanvas(partner, partnerLogoCanvas, guanouLogoImg, effKeycapMode);
+
+        // Exact top-face safe print quad in 2160x2880 canvas coords (synced with ky = 668 * SY)
+        const enterQuad = [
+          [374 * SX, 742 * SY], // TL
+          [545 * SX, 709 * SY], // TR
+          [558 * SX, 767 * SY], // BR
+          [386 * SX, 800 * SY], // BL
+        ];
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.globalAlpha = 0.90;
+        drawWarpedQuad(ctx, legendCanvas, enterQuad, 12, 6);
+        ctx.restore();
+      }
+
+      // -----------------------------------------------------------------------
+      // L4: Swiss Editorial Header, Co-Brand Lockup, Hero Headline & Hook
+      // -----------------------------------------------------------------------
+      const MARGIN_X = Math.round(W * 0.052); // 112px
+      const RIGHT_X = W - MARGIN_X;           // 2048px
+      const INNER_W = RIGHT_X - MARGIN_X;     // 1936px
+
+      // 4.1 Top Micro Header Bar
+      const topTextY = Math.round(H * 0.032);
+      ctx.fillStyle = '#111216';
+      ctx.font = `800 35px ${FONT_BOLD}`;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(globalCfg.headerLeft || "GUAN·OU HACKATHON '26", MARGIN_X, topTextY);
+
+      // Right side: "53°N ✈ 25°N KUNMING" with crisp vector airplane
+      ctx.textAlign = 'right';
+      const suffixTxt = globalCfg.headerRightSuffix || '25°N KUNMING';
+      const prefixTxt = globalCfg.headerRightPrefix || '53°N';
+      ctx.fillText(suffixTxt, RIGHT_X, topTextY);
+      const sufW = ctx.measureText(suffixTxt).width;
+      const planeCenterX = RIGHT_X - sufW - 34;
+      drawAirplaneIcon(ctx, planeCenterX, topTextY - 1, 28, '#111216');
+      ctx.fillText(prefixTxt, planeCenterX - 30, topTextY);
+
+      // Hairline top divider
+      ctx.strokeStyle = '#1A1D24';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(MARGIN_X, Math.round(H * 0.046));
+      ctx.lineTo(RIGHT_X, Math.round(H * 0.046));
+      ctx.stroke();
+
+      // 4.2 Co-Brand Lockup Row (GuanOu Official Logo | Partner Logo + Invite Tag)
+      const lockupCenterY = Math.round(H * 0.095);
+      let cursorX = MARGIN_X;
+
+      if (guanouLogoImg) {
+        const glH = 164;
+        const glW = glH * (guanouLogoImg.naturalWidth / guanouLogoImg.naturalHeight);
+        ctx.drawImage(guanouLogoImg, cursorX, lockupCenterY - glH / 2, glW, glH);
+        cursorX += glW + 46;
+      }
+
+      // Crisp vertical divider
+      ctx.strokeStyle = '#737A8C';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(cursorX, lockupCenterY - 40);
+      ctx.lineTo(cursorX, lockupCenterY + 40);
+      ctx.stroke();
+      cursorX += 46;
+
+      // Partner Logo (or clean bold partner name when logo is missing)
+      const topScale = partner.topLogoScale || 1.0;
+      const inviteTag = (globalCfg.inviteTag || '').trim();
+      ctx.font = `600 44px ${FONT_MED}`;
+      const tagW = inviteTag ? ctx.measureText(inviteTag).width + 44 : 0;
+      const availForLogo = Math.max(200, RIGHT_X - cursorX - tagW);
+
+      if (partnerLogoCanvas) {
+        const fit = fitLogoBalanced(
+          partnerLogoCanvas.width,
+          partnerLogoCanvas.height,
+          Math.min(460, availForLogo),
+          112,
+          topScale
+        );
+        ctx.save();
+        if (partner.dewhite !== false && !partner.invertLogo) {
+          ctx.globalCompositeOperation = 'multiply';
+        }
+        ctx.drawImage(partnerLogoCanvas, cursorX, lockupCenterY - fit.h / 2, fit.w, fit.h);
+        ctx.restore();
+        cursorX += fit.w + 40;
+      } else {
+        // Crisp wordmark fallback when partner has no uploaded graphic logo
+        let fs = Math.round(54 * topScale);
+        ctx.fillStyle = '#0F1117';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        while (fs > 32) {
+          ctx.font = `900 ${fs}px ${FONT_HEAVY}`;
+          if (ctx.measureText(partner.name || '').width <= availForLogo) break;
+          fs -= 2;
+        }
+        ctx.fillText(partner.name || '', cursorX, lockupCenterY);
+        cursorX += ctx.measureText(partner.name || '').width + 40;
+      }
+
+      if (inviteTag && cursorX + 60 < RIGHT_X) {
+        ctx.fillStyle = '#1E222D';
+        ctx.font = `600 44px ${FONT_MED}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(inviteTag, cursorX, lockupCenterY + 2);
+      }
+
+      // 4.3 Hero Display Headline (Smart Short/Long Anti-Overflow)
+      const pName = (partner.name || '').trim();
+      const verb = (globalCfg.verb || '邀你来').trim();
+      const evName = (globalCfg.eventName || '官鸥黑客松').trim();
+      const tScale = partner.titleScale || 1.0;
+
+      const visLen = visualCharLength(pName);
+      let layout = partner.titleLayout || 'auto';
+      if (layout === 'auto') {
+        layout = visLen <= 5.5 ? 'short' : 'long';
+      }
+
+      let line1, line2, baseSize1, baseSize2;
+      if (layout === 'short') {
+        line1 = verb ? `${pName} ${verb}` : pName;
+        line2 = evName;
+        baseSize1 = Math.round(182 * tScale);
+        baseSize2 = Math.round(182 * tScale);
+      } else {
+        line1 = pName;
+        line2 = `${verb}${evName}`;
+        baseSize1 = Math.round(168 * tScale);
+        baseSize2 = Math.round(156 * tScale);
+      }
+
+      const fitLineFont = (text, startSize, maxW) => {
+        let s = startSize;
+        while (s > 68) {
+          ctx.font = `900 ${s}px ${FONT_HEAVY}`;
+          if (ctx.measureText(text).width <= maxW) return s;
+          s -= 4;
+        }
+        return s;
+      };
+
+      const fs1 = fitLineFont(line1, baseSize1, INNER_W);
+      const fs2 = fitLineFont(line2, baseSize2, INNER_W);
+      // In short mode, keep line2 balanced (not wildly larger than line1)
+      const finalFs2 = layout === 'short' ? Math.min(fs2, Math.round(fs1 * 1.06)) : fs2;
+
+      ctx.fillStyle = '#0B0C10';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+
+      const hlTop = Math.round(H * 0.148);
+      ctx.font = `900 ${fs1}px ${FONT_HEAVY}`;
+      ctx.fillText(line1, MARGIN_X, hlTop);
+
+      const lineGap = Math.round(fs1 * 1.15);
+      ctx.font = `900 ${finalFs2}px ${FONT_HEAVY}`;
+      ctx.fillText(line2, MARGIN_X, hlTop + lineGap);
+
+      // 4.4 Subtitle & Hook Parameters Line
+      const subText = (partner.customSubtitle || '').trim() || globalCfg.subtitle || '';
+      const hookText = (globalCfg.hook || '').trim();
+      const subStartY = hlTop + lineGap + Math.round(finalFs2 * 1.24);
+
+      if (subText) {
+        let sfs = 66;
+        while (sfs > 36) {
+          ctx.font = `700 ${sfs}px ${FONT_BOLD}`;
+          if (ctx.measureText(subText).width <= INNER_W) break;
+          sfs -= 2;
+        }
+        ctx.fillStyle = '#11131A';
+        ctx.fillText(subText, MARGIN_X, subStartY);
+      }
+
+      if (hookText) {
+        let hfs = 44;
+        while (hfs > 26) {
+          ctx.font = `600 ${hfs}px ${FONT_MED}`;
+          if (ctx.measureText(hookText).width <= INNER_W) break;
+          hfs -= 2;
+        }
+        ctx.fillStyle = '#1A1E29';
+        ctx.fillText(hookText, MARGIN_X, subStartY + 96);
+      }
+
+      // -----------------------------------------------------------------------
+      // L5: Bottom Reversed Footer + Dual QR Cards
+      // -----------------------------------------------------------------------
+      const footerRuleY = Math.round(H * 0.848);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(MARGIN_X, footerRuleY);
+      ctx.lineTo(RIGHT_X, footerRuleY);
+      ctx.stroke();
+
+      // Left Footer Text (Pure White on Klein Blue)
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+
+      ctx.font = `900 124px ${FONT_HEAVY}`;
+      ctx.fillText(globalCfg.dateText || '12.27 — 12.29', MARGIN_X, Math.round(H * 0.866));
+
+      ctx.font = `700 54px ${FONT_BOLD}`;
+      ctx.fillText(globalCfg.venueCn || '昆明 · 官渡 AM青年社区', MARGIN_X, Math.round(H * 0.916));
+
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = `700 38px ${FONT_BOLD}`;
+      ctx.fillText(globalCfg.venueEn || 'KUNMING, GUANDU', MARGIN_X, Math.round(H * 0.948));
+
+      // Right Dual QR Cards
+      const qrBox = 248;
+      const qrGap = 62;
+      const qrTopY = Math.round(H * 0.864);
+      const qrRightX = RIGHT_X - qrBox;
+      const qrLeftX = qrRightX - qrGap - qrBox;
+
+      const drawQrCard = (x, y, boxSize, caption, imgOverride, qrUrl) => {
+        // Crisp rounded white card with subtle elevation
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 12, 72, 0.25)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = '#FFFFFF';
+        drawRoundRect(ctx, x, y, boxSize, boxSize, 12);
+        ctx.fill();
+        ctx.restore();
+
+        const pad = 16;
+        if (imgOverride) {
+          // Auto-trim white quiet-zone on uploaded/bundled QR PNGs so left & right QRs match optical size identically
+          const trimmedQr = prepareLogoCanvas(imgOverride, { dewhite: false, invert: false });
+          const src = trimmedQr || imgOverride;
+          ctx.drawImage(src, x + pad, y + pad, boxSize - pad * 2, boxSize - pad * 2);
+        } else {
+          window.GuanOuLib.drawQrToCanvas(ctx, qrUrl, x + pad, y + pad, boxSize - pad * 2, {
+            fg: '#0B0D14', bg: '#FFFFFF', quiet: 0,
+          });
+        }
+
+        // Caption below QR
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `700 34px ${FONT_BOLD}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(caption, x + boxSize / 2, y + boxSize + 20);
+      };
+
+      // Left QR logic: if partner has ref & useRefQr -> dynamic per-partner QR; else custom upload -> else default bundled qr_register.png
+      const cleanRef = (partner.ref || '').trim();
+      let leftQrImg = null;
+      let leftQrUrl = globalCfg.registerUrl || 'https://hackathon.sparko.cn/register';
+      if (cleanRef && globalCfg.useRefQr) {
+        const sep = leftQrUrl.includes('?') ? '&' : '?';
+        leftQrUrl = `${leftQrUrl}${sep}ref=${encodeURIComponent(cleanRef)}`;
+      } else if (qrLeftCustImg) {
+        leftQrImg = qrLeftCustImg;
+      } else if (qrRegImg && leftQrUrl === DEFAULT_GLOBAL.registerUrl) {
+        leftQrImg = qrRegImg;
+      }
+
+      drawQrCard(qrLeftX, qrTopY, qrBox, globalCfg.qrLeftLabel || '大赛官网报名', leftQrImg, leftQrUrl);
+      drawQrCard(qrRightX, qrTopY, qrBox, globalCfg.qrRightLabel || '云湃 MOP', qrRightCustImg, globalCfg.mopUrl || 'https://hackathon.sparko.cn/#mop');
+    }
+
+    // =========================================================================
+    // UI RENDERING & BINDINGS
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+    const previewCanvas = $('previewCanvas');
+    let renderToken = 0;
+
+    function getActivePartner() {
+      return partners.find(p => p.id === activeId) || partners[0] || null;
+    }
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    async function refreshPreview() {
+      const p = getActivePartner();
+      if (!p) return;
+      const myToken = ++renderToken;
+      $('stageTitle').textContent = `${partners.indexOf(p) + 1} / ${partners.length} · ${p.name}`;
+      await renderPosterToCanvas(previewCanvas, p);
+      if (myToken !== renderToken) return;
+    }
+
+    function renderPartnerList() {
+      const q = searchQuery.trim().toLowerCase();
+      const listEl = $('partnerList');
+      listEl.innerHTML = '';
+
+      const filtered = partners.filter(p =>
+        !q || (p.name || '').toLowerCase().includes(q) || (p.tier || '').toLowerCase().includes(q)
+      );
+
+      for (const p of filtered) {
+        const item = document.createElement('div');
+        item.className = 'p-item' + (p.id === activeId ? ' active' : '');
+
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = !!p.selected;
+        chk.addEventListener('click', (e) => e.stopPropagation());
+        chk.addEventListener('change', () => { p.selected = chk.checked; updateCounts(); });
+
+        const thumb = document.createElement('div');
+        thumb.className = 'p-thumb' + (p.logo ? '' : ' empty');
+        if (p.logo) {
+          const im = document.createElement('img');
+          im.src = p.logo;
+          thumb.appendChild(im);
+        } else {
+          thumb.textContent = '纯字';
+        }
+
+        const info = document.createElement('div');
+        info.className = 'p-info';
+        info.innerHTML = `
+          <div class="p-name">${escapeHtml(p.name || '未命名')}</div>
+          <div class="p-sub">
+            <span class="badge">${escapeHtml(p.tier || '合作方')}</span>
+            ${p.ref ? `<span class="badge badge-ref">ref:${escapeHtml(p.ref)}</span>` : ''}
+          </div>
+        `;
+
+        const del = document.createElement('button');
+        del.className = 'p-del';
+        del.textContent = '×';
+        del.title = '移除此合作方';
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (partners.length <= 1) { showToast('至少保留 1 家合作方'); return; }
+          const idx = partners.indexOf(p);
+          partners.splice(idx, 1);
+          if (activeId === p.id) activeId = partners[Math.min(idx, partners.length - 1)].id;
+          renderPartnerList();
+          syncPartnerInspector();
+          refreshPreview();
+        });
+
+        item.addEventListener('click', () => {
+          activeId = p.id;
+          renderPartnerList();
+          syncPartnerInspector();
+          refreshPreview();
+        });
+
+        item.append(chk, thumb, info, del);
+        listEl.appendChild(item);
+      }
+      updateCounts();
+    }
+
+    function updateCounts() {
+      const checked = partners.filter(p => p.selected).length;
+      $('checkedCount').textContent = checked;
+      $('listSummary').textContent = `${partners.length} 家（已选 ${checked}）`;
+      $('chkSelectAll').checked = checked === partners.length && partners.length > 0;
+      $('chkSelectAll').indeterminate = checked > 0 && checked < partners.length;
+      $('btnExportZip').disabled = checked === 0;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function syncPartnerInspector() {
+      const p = getActivePartner();
+      if (!p) return;
+      $('fName').value = p.name || '';
+      $('fTier').value = p.tier || '';
+      $('fRef').value = p.ref || '';
+      $('fDewhite').checked = p.dewhite !== false;
+      $('fInvert').checked = !!p.invertLogo;
+      $('fTitleLayout').value = p.titleLayout || 'auto';
+      $('fKeycapMode').value = p.keycapMode || 'inherit';
+      $('fTitleScale').value = Math.round((p.titleScale || 1) * 100);
+      $('vTitleScale').textContent = `${$('fTitleScale').value}%`;
+      $('fTopLogoScale').value = Math.round((p.topLogoScale || 1) * 100);
+      $('vTopLogoScale').textContent = `${$('fTopLogoScale').value}%`;
+      $('fKeycapLogoScale').value = Math.round((p.keycapLogoScale || 1) * 100);
+      $('vKeycapLogoScale').textContent = `${$('fKeycapLogoScale').value}%`;
+      $('fCustomSub').value = p.customSubtitle || '';
+
+      const box = $('singleLogoBox');
+      box.innerHTML = '';
+      if (p.logo) {
+        box.className = 'logo-box';
+        const im = document.createElement('img');
+        im.src = p.logo;
+        box.appendChild(im);
+      } else {
+        box.className = 'logo-box empty';
+        box.textContent = '暂无图';
+      }
+    }
+
+    function syncGlobalInspector() {
+      $('gHeaderLeft').value = globalCfg.headerLeft;
+      $('gInviteTag').value = globalCfg.inviteTag;
+      $('gVerb').value = globalCfg.verb;
+      $('gEventName').value = globalCfg.eventName;
+      $('gSubtitle').value = globalCfg.subtitle;
+      $('gHook').value = globalCfg.hook;
+      $('gDate').value = globalCfg.dateText;
+      $('gVenueCn').value = globalCfg.venueCn;
+      $('gVenueEn').value = globalCfg.venueEn;
+      $('gQrLeftLabel').value = globalCfg.qrLeftLabel;
+      $('gQrRightLabel').value = globalCfg.qrRightLabel;
+      $('gRegUrl').value = globalCfg.registerUrl;
+      $('gUseRefQr').checked = !!globalCfg.useRefQr;
+      $('gMopUrl').value = globalCfg.mopUrl;
+
+      // Highlight quick keycap switcher
+      document.querySelectorAll('#quickKeycapSeg button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === globalCfg.keycapMode);
+      });
+
+      // Update MOP reminder visibility
+      const isDefaultMop = !globalCfg.qrRightCustom && globalCfg.mopUrl === DEFAULT_GLOBAL.mopUrl;
+      $('mopNotice').classList.toggle('hidden', !isDefaultMop);
+
+      // Mini QR previews
+      renderMiniQr($('gQrLeftPreview'), globalCfg.qrLeftCustom || (globalCfg.registerUrl === DEFAULT_GLOBAL.registerUrl ? window.GUANOU_CORE.qrRegister : null), globalCfg.registerUrl);
+      renderMiniQr($('gQrRightPreview'), globalCfg.qrRightCustom, globalCfg.mopUrl);
+    }
+
+    function renderMiniQr(container, imgSrc, url) {
+      container.innerHTML = '';
+      if (imgSrc) {
+        const im = document.createElement('img');
+        im.src = imgSrc;
+        container.appendChild(im);
+      } else {
+        const c = document.createElement('canvas');
+        c.width = 120; c.height = 120;
+        window.GuanOuLib.drawQrToCanvas(c.getContext('2d'), url || 'https://hackathon.sparko.cn', 0, 0, 120, { quiet: 1 });
+        container.appendChild(c);
+      }
+    }
+
+    // =========================================================================
+    // FILE READING, CSV IMPORT & BATCH LOGO MATCHING
+    // =========================================================================
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsDataURL(file);
+      });
+    }
+
+    function parseCsvText(text) {
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return [];
+      const splitLine = (line) => {
+        const cols = [];
+        let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = !inQ;
+          } else if ((ch === ',' || ch === '\t') && !inQ) {
+            cols.push(cur.trim()); cur = '';
+          } else { cur += ch; }
+        }
+        cols.push(cur.trim());
+        return cols;
+      };
+      const rows = lines.map(splitLine);
+      // Detect header row
+      const first = rows[0].join(' ').toLowerCase();
+      const start = (first.includes('公司') || first.includes('name') || first.includes('logo')) ? 1 : 0;
+      const parsed = [];
+      for (let i = start; i < rows.length; i++) {
+        const [name, logoFile, tier, ref, customSubtitle] = rows[i];
+        if (!name) continue;
+        parsed.push({
+          id: 'csv_' + Date.now() + '_' + i,
+          name: name.trim(),
+          logoFile: (logoFile || '').trim(),
+          tier: (tier || '合作伙伴').trim(),
+          ref: (ref || '').trim(),
+          customSubtitle: (customSubtitle || '').trim(),
+          logo: null,
+          topLogoScale: 1.0,
+          keycapLogoScale: 1.0,
+          titleScale: 1.0,
+          titleLayout: 'auto',
+          keycapMode: 'inherit',
+          dewhite: true,
+          invertLogo: false,
+          selected: true,
+        });
+      }
+      return parsed;
+    }
+
+    function normalizeMatchKey(s) {
+      return String(s || '').toLowerCase().replace(/\.[a-z0-9]+$/i, '').replace(/[\s_\-·.()（）]/g, '');
+    }
+
+    async function handleBatchLogos(files) {
+      const imgs = Array.from(files).filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|svg)$/i.test(f.name));
+      if (!imgs.length) { showToast('未识别到图片文件'); return; }
+      let matched = 0, added = 0;
+      for (const file of imgs) {
+        const uri = await readFileAsDataUrl(file);
+        const fKey = normalizeMatchKey(file.name);
+        const baseName = file.name.replace(/\.[^.]+$/, '');
+        // Match existing partner by logoFile, id, or company name
+        let target = partners.find(p =>
+          (p.logoFile && normalizeMatchKey(p.logoFile) === fKey) ||
+          normalizeMatchKey(p.id) === fKey ||
+          normalizeMatchKey(p.name) === fKey ||
+          (fKey.length >= 2 && normalizeMatchKey(p.name).includes(fKey)) ||
+          (normalizeMatchKey(p.name).length >= 2 && fKey.includes(normalizeMatchKey(p.name)))
+        );
+        if (target) {
+          target.logo = uri;
+          target.logoFile = file.name;
+          matched++;
+        } else {
+          const np = {
+            id: 'drop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: baseName,
+            tier: '合作伙伴',
+            ref: '',
+            logo: uri,
+            logoFile: file.name,
+            topLogoScale: 1.0, keycapLogoScale: 1.0, titleScale: 1.0,
+            titleLayout: 'auto', keycapMode: 'inherit',
+            dewhite: true, invertLogo: false, customSubtitle: '', selected: true,
+          };
+          partners.push(np);
+          activeId = np.id;
+          added++;
+        }
+      }
+      renderPartnerList();
+      syncPartnerInspector();
+      refreshPreview();
+      showToast(`已导入 ${imgs.length} 张 Logo：匹配更新 ${matched} 家，新增 ${added} 家`);
+    }
+
+    // =========================================================================
+    // EXPORT: SINGLE PNG & BATCH ZIP (2160x2880)
+    // =========================================================================
+    function sanitizeFilename(name) {
+      return String(name || 'partner').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'partner';
+    }
+
+    function canvasToPngBytes(canvas) {
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(new Uint8Array(fr.result));
+          fr.readAsArrayBuffer(blob);
+        }, 'image/png');
+      });
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    }
+
+    async function exportCurrentPng() {
+      const p = getActivePartner();
+      if (!p) return;
+      await renderPosterToCanvas(previewCanvas, p);
+      const bytes = await canvasToPngBytes(previewCanvas);
+      const idx = String(partners.indexOf(p) + 1).padStart(2, '0');
+      const fname = `${idx}_${sanitizeFilename(p.name)}_官鸥黑客松邀请海报.png`;
+      downloadBlob(new Blob([bytes], { type: 'image/png' }), fname);
+      showToast(`已导出：${fname}`);
+    }
+
+    async function exportBatchZip() {
+      const targets = partners.filter(p => p.selected);
+      if (!targets.length) { showToast('请先在左侧勾选要导出的合作方'); return; }
+
+      const overlay = $('progressOverlay');
+      const fill = $('progressFill');
+      const sub = $('progressSub');
+      overlay.classList.add('show');
+
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = W; offCanvas.height = H;
+      const entries = [];
+
+      try {
+        for (let i = 0; i < targets.length; i++) {
+          const p = targets[i];
+          sub.textContent = `正在生成 ${i + 1} / ${targets.length}：${p.name}`;
+          fill.style.width = `${Math.round(((i + 0.5) / targets.length) * 100)}%`;
+          // Yield to UI so progress updates smoothly
+          await new Promise(r => setTimeout(r, 16));
+          await renderPosterToCanvas(offCanvas, p);
+          const pngBytes = await canvasToPngBytes(offCanvas);
+          const idx = String(i + 1).padStart(2, '0');
+          entries.push({
+            name: `${idx}_${sanitizeFilename(p.name)}_官鸥黑客松邀请海报.png`,
+            data: pngBytes,
+          });
+        }
+        sub.textContent = '正在打包 ZIP 文件...';
+        fill.style.width = '100%';
+        await new Promise(r => setTimeout(r, 20));
+        const zipBytes = window.GuanOuLib.buildZip(entries);
+        const dateTag = new Date().toISOString().slice(0, 10);
+        const zipName = `官鸥黑客松_联名邀请海报_${targets.length}张_${dateTag}.zip`;
+        downloadBlob(new Blob([zipBytes], { type: 'application/zip' }), zipName);
+        showToast(`批量打包完成！共 ${targets.length} 张超清 PNG`);
+      } catch (err) {
+        console.error(err);
+        showToast('导出出错：' + err.message);
+      } finally {
+        overlay.classList.remove('show');
+      }
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('pane-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Quick Keycap Mode Switcher
+    document.querySelectorAll('#quickKeycapSeg button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        globalCfg.keycapMode = btn.dataset.mode;
+        saveGlobalConfig();
+        syncGlobalInspector();
+        refreshPreview();
+      });
+    });
+
+    // Sidebar actions
+    $('searchInput').addEventListener('input', (e) => { searchQuery = e.target.value; renderPartnerList(); });
+    $('chkSelectAll').addEventListener('change', (e) => {
+      partners.forEach(p => p.selected = e.target.checked);
+      renderPartnerList();
+    });
+    $('btnAddPartner').addEventListener('click', () => {
+      const np = {
+        id: 'new_' + Date.now(),
+        name: '新合作伙伴',
+        tier: '合作伙伴',
+        ref: '',
+        logo: null,
+        logoFile: '',
+        topLogoScale: 1.0, keycapLogoScale: 1.0, titleScale: 1.0,
+        titleLayout: 'auto', keycapMode: 'inherit',
+        dewhite: true, invertLogo: false, customSubtitle: '', selected: true,
+      };
+      partners.unshift(np);
+      activeId = np.id;
+      renderPartnerList();
+      syncPartnerInspector();
+      refreshPreview();
+      $('fName').focus();
+      $('fName').select();
+    });
+
+    // Prev / Next + Keyboard arrows
+    const stepPartner = (delta) => {
+      if (!partners.length) return;
+      const idx = Math.max(0, partners.findIndex(p => p.id === activeId));
+      const nextIdx = (idx + delta + partners.length) % partners.length;
+      activeId = partners[nextIdx].id;
+      renderPartnerList();
+      syncPartnerInspector();
+      refreshPreview();
+    };
+    $('btnPrev').addEventListener('click', () => stepPartner(-1));
+    $('btnNext').addEventListener('click', () => stepPartner(1));
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); stepPartner(-1); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); stepPartner(1); }
+    });
+
+    // Partner Inspector inputs
+    const bindPartnerInput = (id, prop, transform = v => v, relist = false) => {
+      $(id).addEventListener('input', (e) => {
+        const p = getActivePartner();
+        if (!p) return;
+        p[prop] = transform(e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+        if (id === 'fTitleScale') $('vTitleScale').textContent = `${e.target.value}%`;
+        if (id === 'fTopLogoScale') $('vTopLogoScale').textContent = `${e.target.value}%`;
+        if (id === 'fKeycapLogoScale') $('vKeycapLogoScale').textContent = `${e.target.value}%`;
+        if (relist) renderPartnerList();
+        refreshPreview();
+      });
+    };
+    bindPartnerInput('fName', 'name', v => v, true);
+    bindPartnerInput('fTier', 'tier', v => v, true);
+    bindPartnerInput('fRef', 'ref', v => v, true);
+    bindPartnerInput('fDewhite', 'dewhite', Boolean);
+    bindPartnerInput('fInvert', 'invertLogo', Boolean);
+    bindPartnerInput('fTitleLayout', 'titleLayout');
+    bindPartnerInput('fKeycapMode', 'keycapMode');
+    bindPartnerInput('fTitleScale', 'titleScale', v => Number(v) / 100);
+    bindPartnerInput('fTopLogoScale', 'topLogoScale', v => Number(v) / 100);
+    bindPartnerInput('fKeycapLogoScale', 'keycapLogoScale', v => Number(v) / 100);
+    bindPartnerInput('fCustomSub', 'customSubtitle');
+
+    $('btnResetPartner').addEventListener('click', () => {
+      const p = getActivePartner();
+      if (!p) return;
+      p.topLogoScale = 1.0; p.keycapLogoScale = 1.0; p.titleScale = 1.0;
+      p.titleLayout = 'auto'; p.keycapMode = 'inherit';
+      p.dewhite = true; p.invertLogo = false; p.customSubtitle = '';
+      syncPartnerInspector();
+      refreshPreview();
+      showToast('已重置当前合作方微调参数');
+    });
+
+    // Single Logo Upload & Drag-Drop
+    const singleDrop = $('singleLogoDrop');
+    singleDrop.addEventListener('click', () => $('singleLogoInput').click());
+    singleDrop.addEventListener('dragover', (e) => { e.preventDefault(); singleDrop.style.borderColor = 'var(--accent)'; });
+    singleDrop.addEventListener('dragleave', () => { singleDrop.style.borderColor = ''; });
+    singleDrop.addEventListener('drop', async (e) => {
+      e.preventDefault(); singleDrop.style.borderColor = '';
+      const f = e.dataTransfer.files[0];
+      if (!f) return;
+      const p = getActivePartner();
+      if (!p) return;
+      p.logo = await readFileAsDataUrl(f);
+      p.logoFile = f.name;
+      renderPartnerList(); syncPartnerInspector(); refreshPreview();
+      showToast(`已替换 ${p.name} 的 Logo`);
+    });
+    $('singleLogoInput').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const p = getActivePartner();
+      if (!p) return;
+      p.logo = await readFileAsDataUrl(f);
+      p.logoFile = f.name;
+      e.target.value = '';
+      renderPartnerList(); syncPartnerInspector(); refreshPreview();
+      showToast(`已替换 ${p.name} 的 Logo`);
+    });
+    $('btnClearLogo').addEventListener('click', () => {
+      const p = getActivePartner();
+      if (!p) return;
+      p.logo = null; p.logoFile = '';
+      renderPartnerList(); syncPartnerInspector(); refreshPreview();
+    });
+
+    // Batch Logo Drop & Click
+    const batchDrop = $('batchLogoDrop');
+    batchDrop.addEventListener('click', () => $('batchLogoInput').click());
+    batchDrop.addEventListener('dragover', (e) => { e.preventDefault(); batchDrop.classList.add('dragover'); });
+    batchDrop.addEventListener('dragleave', () => batchDrop.classList.remove('dragover'));
+    batchDrop.addEventListener('drop', (e) => {
+      e.preventDefault(); batchDrop.classList.remove('dragover');
+      handleBatchLogos(e.dataTransfer.files);
+    });
+    $('batchLogoInput').addEventListener('change', (e) => {
+      handleBatchLogos(e.target.files);
+      e.target.value = '';
+    });
+
+    // CSV Import & Template Download
+    $('btnImportCsv').addEventListener('click', () => $('csvFileInput').click());
+    $('csvFileInput').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const text = await f.text();
+      const rows = parseCsvText(text);
+      e.target.value = '';
+      if (!rows.length) { showToast('CSV 为空或格式无法解析'); return; }
+      // Merge into existing partners (preserve already-loaded logos if matched by name)
+      let added = 0, updated = 0;
+      for (const r of rows) {
+        const exist = partners.find(p => normalizeMatchKey(p.name) === normalizeMatchKey(r.name));
+        if (exist) {
+          if (r.tier) exist.tier = r.tier;
+          if (r.ref) exist.ref = r.ref;
+          if (r.logoFile) exist.logoFile = r.logoFile;
+          if (r.customSubtitle) exist.customSubtitle = r.customSubtitle;
+          exist.selected = true;
+          updated++;
+        } else {
+          partners.push(r);
+          added++;
+        }
+      }
+      renderPartnerList(); syncPartnerInspector(); refreshPreview();
+      showToast(`CSV 导入完成：新增 ${added} 家，更新 ${updated} 家（再把对应 Logo 拖进左下角即可自动绑定）`);
+    });
+
+    $('btnDownloadCsvTpl').addEventListener('click', () => {
+      const csv = '\uFEFF公司名,Logo文件名(选填),身份备注(选填),渠道ref(选填),专属副文案(选填)\n阿里云,aliyun.png,平台与技术生态,aliyun,\n腾讯开源,tencent.png,特邀生态支持伙伴,tencent,\n云南大学人工智能学院,,高校支持伙伴,ynu,这个冬天，和高校极客一起飞去官渡写代码\n';
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), '官鸥黑客松_批量海报导入模板.csv');
+    });
+
+    // Global Inspector bindings
+    const bindGlobal = (id, key, refreshMini = false) => {
+      $(id).addEventListener('input', (e) => {
+        globalCfg[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+        saveGlobalConfig();
+        if (refreshMini) syncGlobalInspector();
+        refreshPreview();
+      });
+    };
+    bindGlobal('gHeaderLeft', 'headerLeft');
+    bindGlobal('gInviteTag', 'inviteTag');
+    bindGlobal('gVerb', 'verb');
+    bindGlobal('gEventName', 'eventName');
+    bindGlobal('gSubtitle', 'subtitle');
+    bindGlobal('gHook', 'hook');
+    bindGlobal('gDate', 'dateText');
+    bindGlobal('gVenueCn', 'venueCn');
+    bindGlobal('gVenueEn', 'venueEn');
+    bindGlobal('gQrLeftLabel', 'qrLeftLabel');
+    bindGlobal('gQrRightLabel', 'qrRightLabel');
+    bindGlobal('gRegUrl', 'registerUrl', true);
+    bindGlobal('gUseRefQr', 'useRefQr');
+    bindGlobal('gMopUrl', 'mopUrl', true);
+
+    $('btnUploadQrLeft').addEventListener('click', () => $('qrLeftInput').click());
+    $('qrLeftInput').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      globalCfg.qrLeftCustom = await readFileAsDataUrl(f);
+      e.target.value = '';
+      saveGlobalConfig(); syncGlobalInspector(); refreshPreview();
+      showToast('已更新左侧报名二维码图');
+    });
+    $('btnResetQrLeft').addEventListener('click', () => {
+      globalCfg.qrLeftCustom = null;
+      globalCfg.registerUrl = DEFAULT_GLOBAL.registerUrl;
+      saveGlobalConfig(); syncGlobalInspector(); refreshPreview();
+      showToast('已恢复默认官网报名二维码');
+    });
+
+    $('btnUploadQrRight').addEventListener('click', () => $('qrRightInput').click());
+    $('qrRightInput').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      globalCfg.qrRightCustom = await readFileAsDataUrl(f);
+      e.target.value = '';
+      saveGlobalConfig(); syncGlobalInspector(); refreshPreview();
+      showToast('已更新右侧云湃 MOP 二维码图（全批生效）');
+    });
+    $('btnClearQrRight').addEventListener('click', () => {
+      globalCfg.qrRightCustom = null;
+      saveGlobalConfig(); syncGlobalInspector(); refreshPreview();
+      showToast('右侧已切换为按 MOP 网址自动生码');
+    });
+
+    $('btnResetGlobal').addEventListener('click', () => {
+      globalCfg = { ...DEFAULT_GLOBAL };
+      saveGlobalConfig(); syncGlobalInspector(); refreshPreview();
+      showToast('已恢复默认全局配置');
+    });
+
+    $('btnExportOne').addEventListener('click', exportCurrentPng);
+    $('btnExportZip').addEventListener('click', exportBatchZip);
+
+    // Expose programmatic test/export hook for automated QA verification
+    window.__STUDIO__ = {
+      getPartners: () => partners,
+      setGlobal: (patch) => { Object.assign(globalCfg, patch); syncGlobalInspector(); },
+      renderById: async (id) => {
+        const p = partners.find(x => x.id === id);
+        if (!p) throw new Error('Partner not found: ' + id);
+        activeId = p.id;
+        renderPartnerList();
+        syncPartnerInspector();
+        await renderPosterToCanvas(previewCanvas, p);
+        return previewCanvas.toDataURL('image/png');
+      },
+      buildZipForIds: async (ids) => {
+        const off = document.createElement('canvas');
+        const entries = [];
+        for (let i = 0; i < ids.length; i++) {
+          const p = partners.find(x => x.id === ids[i]);
+          await renderPosterToCanvas(off, p);
+          const bytes = await canvasToPngBytes(off);
+          entries.push({ name: `${String(i+1).padStart(2,'0')}_${sanitizeFilename(p.name)}_官鸥黑客松邀请海报.png`, data: bytes });
+        }
+        return window.GuanOuLib.buildZip(entries).length;
+      }
+    };
+
+    // Init
+    syncGlobalInspector();
+    renderPartnerList();
+    syncPartnerInspector();
+    // Wait for local & web fonts (including dynamic CJK unicode-range slices)
+    if (document.fonts) {
+      document.fonts.addEventListener('loadingdone', () => refreshPreview());
+      const warmText = (partners.map(p => p.name).join('') + globalCfg.eventName + globalCfg.verb + globalCfg.subtitle + globalCfg.hook + globalCfg.venueCn).slice(0, 300);
+      Promise.allSettled([
+        document.fonts.load('900 120px "Noto Sans SC"', warmText),
+        document.fonts.load('700 60px "Noto Sans SC"', warmText),
+        document.fonts.load('900 120px "Inter"', '0123456789GUANOUHACKATHONKMG'),
+        document.fonts.ready,
+      ]).then(refreshPreview);
+    } else {
+      refreshPreview();
+    }
+  })();
+  </script>
+</body>
+</html>
